@@ -13,9 +13,16 @@ const loader = new GLTFLoader();
 // (Las copias comparten geometría y materiales, así que son muy livianas.)
 const cache = new Map();
 
+function resolverUrl(url) {
+  if (/^https?:\/\//i.test(url)) return url;
+  const base = import.meta.env.BASE_URL || './';
+  return `${base.replace(/\/?$/, '/')}${url.replace(/^\/+/, '')}`;
+}
+
 export function cargarModelo(url) {
-  if (!cache.has(url)) {
-    const promesa = loader.loadAsync(url).then((gltf) => {
+  const urlResuelta = resolverUrl(url);
+  if (!cache.has(urlResuelta)) {
+    const promesa = loader.loadAsync(urlResuelta).then((gltf) => {
       const modelo = gltf.scene;
       convertirAToon(modelo); // para que combine con el resto del juego
       modelo.traverse((hijo) => {
@@ -26,9 +33,9 @@ export function cargarModelo(url) {
       });
       return modelo;
     });
-    cache.set(url, promesa);
+    cache.set(urlResuelta, promesa);
   }
-  return cache.get(url).then((original) => original.clone(true));
+  return cache.get(urlResuelta).then((original) => original.clone(true));
 }
 
 // Escala y mueve el modelo para que ocupe la caja [x, y, z, ancho, alto, prof]

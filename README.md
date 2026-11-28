@@ -4,6 +4,8 @@
 
 Juego 3D de sigilo en primera persona con estética cartoon y atmósfera de suspenso liviano, desarrollado con **Three.js**, **Web Audio API** y **Vite**.
 
+> **Demo en vivo (jugar en el navegador):** [https://mbiondonardi.github.io/operacion-juguetes-3d/](https://mbiondonardi.github.io/operacion-juguetes-3d/)
+
 Sos **Tomi**, un chico del barrio cansado de que los vecinos **Don Ernesto y Doña Pocha** se queden con cada juguete que cae en su jardín. Tu misión es infiltrarte en su casa de cinco niveles (sótano, planta baja, primer piso, segundo piso y ático), recuperar **3 juguetes** sorteados en cada partida y volver a la entrada de autos, donde tu amigo **Facu** te espera con las bicicletas.
 
 ---

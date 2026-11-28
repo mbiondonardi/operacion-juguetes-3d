@@ -8,7 +8,7 @@
 //
 // Si algo no carga (o todavía está cargando), Audio.js usa el sonido hecho con código.
 
-const RUTA = '/sonidos/';
+const RUTA = `${(import.meta.env.BASE_URL || './').replace(/\/?$/, '/')}sonidos/`;
 const lista = (base, cantidad, desde = 0) => Array.from({ length: cantidad }, (_, i) => `${base}${String(desde + i).padStart(3, '0')}.ogg`);
 
 // nombre -> archivos (las versiones)
