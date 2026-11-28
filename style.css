@@ -1,0 +1,1235 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Colores y medidas de la interfaz: todo el HUD usa lo mismo */
+:root {
+  --panel: rgba(12, 8, 24, 0.55);
+  --panel-borde: rgba(255, 255, 255, 0.1);
+  --texto: #f4f1ff;
+  --texto-suave: rgba(244, 241, 255, 0.62);
+  --acento: #ffd23f;
+  --radio: 14px;
+  --letra-hud: 'Segoe UI', 'Trebuchet MS', system-ui, sans-serif;
+  --letra-titulo: 'Comic Sans MS', 'Trebuchet MS', sans-serif;
+}
+
+body {
+  overflow: hidden;
+  background: #000;
+  font-family: var(--letra-titulo);
+}
+
+/* Una tecla dibujada ("E", "T", "Espacio") */
+kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0.05em 0.4em;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font: 700 0.85em var(--letra-hud);
+  text-align: center;
+  line-height: 1.3;
+}
+
+/* La mira: un puntito con un aro apenas visible */
+#mira {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 0 7px rgba(255, 255, 255, 0.08);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* El cartelito de "[E] Abrir puerta", abajo de la mira */
+#ayuda {
+  position: fixed;
+  top: calc(50% + 34px);
+  left: 50%;
+  max-width: min(520px, calc(100% - 32px));
+  padding: 6px 14px;
+  border: 1px solid var(--panel-borde);
+  border-radius: 999px;
+  background: var(--panel);
+  backdrop-filter: blur(6px);
+  color: var(--texto);
+  font: 500 16px var(--letra-hud);
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+#ayuda.aparece {
+  animation: subir 0.18s ease-out;
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+/* Vista desde el escondite: una "máscara" encima del juego */
+#vista-escondite {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Placard: todo oscuro salvo unas rendijas horizontales */
+#vista-escondite.placard {
+  background:
+    radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, 0.6) 100%),
+    repeating-linear-gradient(to bottom, rgba(45, 28, 12, 0.97) 0 46px, transparent 46px 60px);
+}
+
+/* Debajo de la cama: la parte de arriba de la pantalla es el colchón */
+#vista-escondite.cama {
+  background:
+    radial-gradient(ellipse at 50% 80%, transparent 35%, rgba(0, 0, 0, 0.7) 100%),
+    linear-gradient(to bottom, #2b1a0e 0 48%, #1a0f07 48% 52%, transparent 52%);
+}
+
+/* Debajo de la mesa: arriba la tabla, y se ven las patas a los costados */
+#vista-escondite.mesa {
+  background:
+    radial-gradient(ellipse at 50% 75%, transparent 40%, rgba(0, 0, 0, 0.6) 100%),
+    linear-gradient(to right, #4a2e15 0 5%, transparent 5% 95%, #4a2e15 95%),
+    linear-gradient(to bottom, #6b4423 0 30%, #3d2410 30% 34%, transparent 34%);
+}
+
+/* Bañera: la cortina a rayas, medio transparente, corrida un poquito en el medio para espiar */
+#vista-escondite.banera {
+  background:
+    repeating-linear-gradient(to right, rgba(144, 224, 239, 0.6) 0 70px, rgba(248, 249, 250, 0.6) 70px 140px);
+  /* la "máscara" deja ver la cortina en todos lados menos en la rendija del medio */
+  -webkit-mask-image: linear-gradient(to right, #000 45%, transparent 46% 54%, #000 55%);
+  mask-image: linear-gradient(to right, #000 45%, transparent 46% 54%, #000 55%);
+}
+
+/* Caja de cartón: todo marrón salvo la manija (el agujerito para meter la mano) */
+#vista-escondite.caja {
+  background: radial-gradient(ellipse 20% 7% at 50% 48%, transparent 85%, #8a5a2b 100%);
+}
+
+/* Arbusto: manchas de hojas tapando casi todo */
+#vista-escondite.arbusto {
+  background:
+    radial-gradient(circle at 15% 20%, #2d6a4f 0 14%, transparent 15%),
+    radial-gradient(circle at 85% 25%, #40916c 0 16%, transparent 17%),
+    radial-gradient(circle at 30% 85%, #40916c 0 18%, transparent 19%),
+    radial-gradient(circle at 75% 80%, #2d6a4f 0 17%, transparent 18%),
+    radial-gradient(circle at 50% 5%, #52b788 0 12%, transparent 13%),
+    radial-gradient(circle at 5% 55%, #52b788 0 12%, transparent 13%),
+    radial-gradient(circle at 95% 55%, #40916c 0 12%, transparent 13%),
+    radial-gradient(ellipse at center, transparent 30%, rgba(27, 67, 50, 0.85) 75%);
+}
+
+/* Tacho de basura: espiás por la rendija de la tapa (y todo se ve medio verde) */
+#vista-escondite.tacho {
+  background:
+    linear-gradient(to bottom, #1b4332 0 38%, #081c15 38% 40%, rgba(82, 183, 136, 0.15) 40% 56%, #081c15 56% 58%, #2d6a4f 58%);
+}
+
+/* Olor a basura: nubecitas verdes en los bordes (Game le cambia la opacidad) */
+#olor {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 0% 100%, rgba(144, 169, 85, 0.7) 0 12%, transparent 25%),
+    radial-gradient(circle at 100% 100%, rgba(144, 169, 85, 0.7) 0 12%, transparent 25%),
+    radial-gradient(circle at 10% 0%, rgba(144, 169, 85, 0.5) 0 8%, transparent 18%),
+    radial-gradient(ellipse at center, transparent 55%, rgba(110, 140, 60, 0.45) 100%);
+}
+
+/* La lista de juguetes late un instante (recuperaste uno, o te faltan para escapar) */
+#hud-botin.late {
+  animation: latir 0.7s ease-out;
+}
+
+@keyframes latir {
+  0% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.12);
+    box-shadow: 0 0 24px 6px rgba(255, 210, 63, 0.8);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+/* Borde rojo que late mientras te persiguen */
+/* Mira roja en el centro: la abuela te está apuntando */
+#apuntado {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 64px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(255, 0, 0, 0.9));
+  animation: apuntando 0.25s ease-in-out infinite alternate;
+}
+
+@keyframes apuntando {
+  from {
+    transform: translate(-50%, -50%) scale(1.4);
+    opacity: 0.25;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.55;
+  }
+}
+
+/* La red de Doña Pocha tapando la pantalla: sogas en diagonal (dos rayados cruzados), nudos en los
+   cruces y los bordes más oscuros. Game le cambia la opacidad; mientras se ve, tiembla (forcejeo). */
+#red {
+  position: fixed;
+  inset: -20px;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at center, transparent 45%, rgba(40, 30, 10, 0.55) 100%),
+    repeating-linear-gradient(45deg, transparent 0 58px, rgba(241, 227, 198, 0.95) 58px 64px),
+    repeating-linear-gradient(-45deg, transparent 0 58px, rgba(241, 227, 198, 0.95) 58px 64px);
+}
+
+#red.activa {
+  animation: forcejeo 0.18s ease-in-out infinite alternate;
+}
+
+@keyframes forcejeo {
+  from {
+    transform: translate(-6px, 3px) rotate(-0.6deg);
+  }
+  to {
+    transform: translate(6px, -3px) rotate(0.6deg);
+  }
+}
+
+/* Pantalla negra: Game le cambia la opacidad (al atravesar una pared trepando) */
+/* Atmósfera: solo se les cambia la opacidad desde UI.js (es lo más barato de animar) */
+#vineta,
+#vineta-cerca,
+#grano {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+#vineta {
+  background: radial-gradient(ellipse at center, rgba(4, 2, 12, 0) 45%, rgba(4, 2, 12, 0.55) 80%, rgba(4, 2, 12, 0.95) 120%);
+}
+
+/* Con un enemigo cerca, los bordes se cierran */
+#vineta-cerca {
+  background: radial-gradient(ellipse at center, rgba(4, 2, 12, 0) 28%, rgba(4, 2, 12, 0.7) 70%, rgba(4, 2, 12, 1) 105%);
+}
+
+#grano {
+  overflow: hidden;
+}
+
+/* El grano: una imagen de ruido (la arma UI.js) más grande que la pantalla, que salta de lugar */
+#grano::before {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background-image: var(--ruido);
+  animation: grano 0.5s steps(5) infinite;
+}
+
+@keyframes grano {
+  0% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-7%, 4%);
+  }
+  40% {
+    transform: translate(5%, -9%);
+  }
+  60% {
+    transform: translate(-3%, 8%);
+  }
+  80% {
+    transform: translate(9%, 2%);
+  }
+  100% {
+    transform: translate(-5%, -6%);
+  }
+}
+
+#fundido {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Hollín: manchas negras (gradientes) que se van borrando en 6 segundos */
+#hollin {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(20, 20, 20, 0.85) 0 8%, transparent 16%),
+    radial-gradient(circle at 75% 20%, rgba(20, 20, 20, 0.8) 0 6%, transparent 13%),
+    radial-gradient(circle at 60% 75%, rgba(20, 20, 20, 0.85) 0 10%, transparent 19%),
+    radial-gradient(circle at 15% 80%, rgba(20, 20, 20, 0.7) 0 5%, transparent 11%),
+    radial-gradient(circle at 88% 60%, rgba(20, 20, 20, 0.75) 0 7%, transparent 14%),
+    radial-gradient(ellipse at center, transparent 40%, rgba(30, 30, 30, 0.6) 100%);
+}
+
+#hollin.mostrar {
+  animation: hollin 6s ease-in forwards;
+}
+
+@keyframes hollin {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* "¡BANG!" de historieta: aparece grande y se achica */
+#fuap {
+  position: fixed;
+  top: 32%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  font-size: 96px;
+  font-weight: 900;
+  color: #ffd23f;
+  -webkit-text-stroke: 4px #1a1a1a;
+  text-shadow: 6px 6px 0 #e63946;
+  pointer-events: none;
+}
+
+#fuap.mostrar {
+  animation: fuap 0.8s ease-out forwards;
+}
+
+@keyframes fuap {
+  0% {
+    transform: translate(-50%, -50%) rotate(-8deg) scale(0.3);
+    opacity: 1;
+  }
+  20% {
+    transform: translate(-50%, -50%) rotate(-8deg) scale(1.3);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(-8deg) scale(1);
+    opacity: 0;
+  }
+}
+
+#alerta-persecucion {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 120px 30px rgba(230, 30, 40, 0.75);
+  animation: latido 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes latido {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ============ HUD ============ */
+/* Paneles de "vidrio oscuro", sin bordes de color, y lo menos posible de texto */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: var(--texto);
+  font-family: var(--letra-hud);
+}
+
+#hud-botin,
+#walkie,
+#hud-estado,
+#ruidometro,
+#hud-sonido,
+.habilidad {
+  border: 1px solid var(--panel-borde);
+  border-radius: var(--radio);
+  background: var(--panel);
+  backdrop-filter: blur(6px);
+}
+
+/* --- Los juguetes, arriba a la izquierda: una ficha por juguete --- */
+#hud-botin {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: min(250px, calc(100% - 32px));
+  padding: 8px 10px;
+  transform-origin: top left;
+}
+
+#lista-pistas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+#lista-pistas li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+#lista-pistas .icono {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 20px;
+}
+
+#lista-pistas .nombre {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* Lo que dijo Facu de dónde está (abajo del nombre) */
+#lista-pistas .pista {
+  color: var(--texto-suave);
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+/* Recuperado: se apaga, se tacha y el ícono lleva un tilde verde */
+#lista-pistas li.encontrado .nombre {
+  color: var(--texto-suave);
+  text-decoration: line-through;
+}
+
+#lista-pistas li.encontrado .icono {
+  background: rgba(82, 183, 136, 0.3);
+}
+
+#lista-pistas li.encontrado .icono::after {
+  content: '✓';
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #52b788;
+  color: #0b2b1c;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* Con los tres: "¡A las bicis!", que late */
+#titulo-botin:empty {
+  display: none;
+}
+
+#titulo-botin.listo {
+  margin-top: 8px;
+  color: #7dffa8;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  animation: latido 0.6s ease-in-out infinite alternate;
+}
+
+/* La tecla del walkie (o cuánto falta para la próxima pista) */
+#pie-walkie {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--panel-borde);
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+#pie-walkie.esperando {
+  opacity: 0.6;
+}
+
+/* En pantallas bajitas, todo más chico para que la lista no tape el juego */
+@media (max-height: 600px) {
+  #hud-botin {
+    width: min(210px, calc(100% - 32px));
+  }
+
+  #lista-pistas .icono {
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+  }
+}
+
+/* --- Facu por el walkie: aparece deslizándose, arriba del cartel de dónde estás --- */
+#walkie {
+  position: absolute;
+  bottom: 84px;
+  left: 16px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: min(380px, calc(100% - 32px));
+  padding: 10px 12px;
+  border-left: 3px solid #52ff8a;
+  animation: entrarDeCostado 0.25s ease-out;
+}
+
+@keyframes entrarDeCostado {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+.cara-walkie {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #e76f51;
+  font-size: 23px;
+}
+
+.nombre-walkie {
+  color: #7dffa8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+/* (Facu "escribe" con letra de chico) */
+#texto-walkie {
+  font: 15px/1.35 var(--letra-titulo);
+}
+
+/* --- Dónde estás, abajo a la izquierda: el lugar y, chiquito, el turno, la linterna y el tiempo --- */
+#hud-estado {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  padding: 7px 12px;
+}
+
+#texto-piso {
+  color: var(--texto-suave);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Al cambiar de lugar, el nombre se ilumina y vuelve a apagarse */
+#texto-piso.cambio {
+  animation: cambioDeLugar 2.2s ease-out;
+}
+
+@keyframes cambioDeLugar {
+  0% {
+    color: #fff;
+    letter-spacing: 2px;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  60% {
+    color: #fff;
+    letter-spacing: 0.5px;
+  }
+}
+
+#hud-estado .datos {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+  color: var(--texto-suave);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+#linea-linterna {
+  opacity: 0.45;
+  transition: opacity 0.15s, filter 0.15s;
+}
+
+#linea-linterna.prendida {
+  opacity: 1;
+  filter: drop-shadow(0 0 6px #ffe58a);
+}
+
+/* --- Ruidómetro, abajo al centro: un ícono y una barra finita --- */
+#ruidometro {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  font-size: 15px;
+}
+
+#ruidometro.fuerte {
+  border-color: rgba(230, 57, 70, 0.7);
+}
+
+#barra-ruido {
+  width: 120px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+#relleno-ruido {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: #52b788;
+  transition: width 0.15s, background 0.15s;
+}
+
+/* --- Habilidades activas, abajo a la derecha, encima del sonido (una fila por habilidad) --- */
+#hud-habilidades {
+  position: absolute;
+  bottom: 56px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.habilidad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  font-size: 13px;
+  animation: aparecer 0.25s ease-out;
+}
+
+.habilidad .icono {
+  font-size: 20px;
+}
+
+.habilidad .barra {
+  width: 80px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.habilidad .relleno {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.habilidad .segundos {
+  min-width: 30px;
+  color: var(--texto-suave);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cuando le quedan menos de 3 segundos, titila */
+.habilidad.por-terminar {
+  animation: titilar 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes titilar {
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* En pantallas angostas, solo el ícono y la barra (sin el nombre) */
+@media (max-width: 760px) {
+  .habilidad .nombre {
+    display: none;
+  }
+}
+
+/* --- Sonido, abajo a la derecha (apagadito: casi no se usa) --- */
+#hud-sonido {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+/* ============ CINEMÁTICAS ============ */
+/* Las barras negras entran desde arriba y desde abajo (con .activa) */
+#cine {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0.5s;
+}
+
+#cine.activa {
+  visibility: visible;
+}
+
+#cine .barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12vh;
+  background: #000;
+  transition: transform 0.5s ease;
+}
+
+#cine .barra.arriba {
+  top: 0;
+  transform: translateY(-100%);
+}
+
+#cine .barra.abajo {
+  bottom: 0;
+  transform: translateY(100%);
+}
+
+#cine.activa .barra {
+  transform: translateY(0);
+}
+
+/* El subtítulo va sobre la barra de abajo: el nombre (con el color de cada personaje) y el texto */
+#cine-subtitulo {
+  position: absolute;
+  bottom: 3vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(900px, calc(100% - 32px));
+  color: #fff;
+  font-size: clamp(16px, 2.4vw, 24px);
+  text-align: center;
+  text-shadow: 0 2px 6px #000, 0 0 2px #000;
+  animation: aparecer 0.25s ease-out;
+}
+
+#cine-quien {
+  font-weight: bold;
+  margin-right: 8px;
+}
+
+#cine-quien:not(:empty)::after {
+  content: ':';
+}
+
+/* El narrador (sin nombre) va en cursiva */
+#cine-subtitulo.narrador #cine-texto {
+  font-style: italic;
+  opacity: 0.9;
+}
+
+#cine-saltear {
+  position: absolute;
+  top: calc(12vh + 12px);
+  right: 16px;
+  padding: 6px 12px;
+  border: none;
+  border: 1px solid var(--panel-borde);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--texto-suave);
+  font: 13px var(--letra-hud);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+body.en-cine #mira {
+  visibility: hidden;
+}
+
+#cine-negro {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Pantalla "¡A recuperarlos!": la lista de los juguetes de esta partida */
+#lista-listo {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+#lista-listo li {
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 20px;
+}
+
+/* El destello blanco de los relámpagos */
+#relampago {
+  position: fixed;
+  inset: 0;
+  background: #e8eeff;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+/* ============ PANTALLAS ============ */
+.pantalla {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* "safe": si no entra en la pantalla, arranca desde arriba (y se puede scrollear) en vez de cortarse */
+  justify-content: safe center;
+  gap: 16px;
+  padding: 24px 16px;
+  overflow-y: auto;
+  background: rgba(10, 6, 22, 0.8);
+  backdrop-filter: blur(5px);
+  color: var(--texto);
+  text-align: center;
+  /* Fundido: las pantallas no aparecen de golpe, se van haciendo visibles (y al revés) */
+  transition: opacity 0.35s ease, visibility 0.35s;
+}
+
+/* Pantalla escondida: transparente e "intocable". (No usamos display: none porque eso no se puede
+   animar; visibility sí, y espera a que termine el fundido para esconderse del todo.) */
+.pantalla.escondida {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Al aparecer una pantalla, el título "salta" un poquito */
+.pantalla:not(.escondida) h1 {
+  animation: entrarTitulo 0.45s ease-out;
+}
+
+@keyframes entrarTitulo {
+  from {
+    transform: scale(0.6) translateY(-20px);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+  }
+}
+
+.pantalla h1 {
+  font-size: clamp(36px, 7vw, 64px);
+  color: #ffd23f;
+  text-shadow: 4px 4px 0 #e4572e;
+}
+
+.pantalla p {
+  max-width: 600px;
+  font: 18px/1.45 var(--letra-hud);
+}
+
+.pantalla .creditos {
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.pantalla .subtitulo {
+  margin-top: -8px;
+  opacity: 0.9;
+}
+
+.pantalla .estadisticas {
+  padding: 8px 18px;
+  border: 1px solid var(--panel-borde);
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tarjetas del menú */
+.columnas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  max-width: 980px;
+}
+
+.tarjeta {
+  flex: 1 1 260px;
+  max-width: 320px;
+  padding: 14px 18px;
+  border: 1px solid var(--panel-borde);
+  border-top: 3px solid var(--acento);
+  border-radius: var(--radio);
+  background: rgba(255, 255, 255, 0.06);
+  text-align: left;
+}
+
+.tarjeta h2 {
+  margin-bottom: 8px;
+  color: #ffd23f;
+  font-size: 20px;
+}
+
+.tarjeta p,
+.tarjeta li {
+  font: 15px/1.5 var(--letra-hud);
+}
+
+.tarjeta ul {
+  padding-left: 18px;
+}
+
+#pantalla-victoria {
+  background: radial-gradient(ellipse at center, rgba(24, 110, 62, 0.82), rgba(6, 30, 18, 0.92));
+}
+
+#pantalla-derrota {
+  background: radial-gradient(ellipse at center, rgba(120, 22, 32, 0.82), rgba(30, 4, 10, 0.94));
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.pantalla button {
+  padding: 12px 28px;
+  border: none;
+  border-radius: 14px;
+  background: #ffd23f;
+  color: #3a1f5d;
+  font-family: inherit;
+  font-size: 22px;
+  box-shadow: 0 5px 0 #e4572e;
+  cursor: pointer;
+  transition: transform 0.12s, filter 0.12s, box-shadow 0.12s;
+}
+
+.pantalla button.secundario {
+  background: #e0d7ff;
+  box-shadow: 0 5px 0 #7b61c9;
+  font-size: 18px;
+}
+
+.pantalla button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.pantalla button:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #e4572e;
+}
+
+.pantalla button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* Clase para ocultar cualquier pantalla */
+.oculto {
+  display: none !important;
+}
+
+/* ============ MENÚ ============ */
+/* El menú deja ver la casa de fondo: oscuro solo del lado del panel */
+.pantalla.menu {
+  align-items: flex-start;
+  background: linear-gradient(to right, rgba(8, 4, 20, 0.88) 0%, rgba(8, 4, 20, 0.6) 32%, rgba(8, 4, 20, 0) 60%);
+  backdrop-filter: none; /* (la casa de fondo se tiene que ver nítida) */
+}
+
+.panel-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(440px, 100%);
+  padding-left: clamp(0px, 4vw, 48px);
+  text-align: left;
+}
+
+.panel-menu h1 {
+  line-height: 1.05;
+}
+
+.botones.columna {
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 320px;
+}
+
+.elegir-turno {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--texto-suave);
+  font: 600 12px var(--letra-hud);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.opciones-turno {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.opciones-turno button {
+  padding: 7px 12px;
+  border: 1px solid var(--panel-borde);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--texto);
+  font: 500 14px var(--letra-hud);
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: none;
+}
+
+.opciones-turno button:active {
+  box-shadow: none;
+}
+
+.opciones-turno button.elegido {
+  border-color: var(--acento);
+  background: rgba(255, 210, 63, 0.22);
+  color: #fff;
+}
+
+/* Celular / ventana angosta: el panel ocupa todo el ancho */
+@media (max-width: 640px) {
+  .pantalla.menu {
+    background: rgba(8, 4, 20, 0.75);
+  }
+}
+
+/* ============ PANTALLA DE CARGA ============ */
+#pantalla-carga {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, #231942 0%, #0d081d 100%);
+  color: var(--texto);
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+#pantalla-carga.lista {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.caja-carga {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: min(380px, calc(100% - 32px));
+  text-align: center;
+}
+
+.titulo-carga {
+  font-size: clamp(30px, 6vw, 44px);
+  color: var(--acento);
+  text-shadow: 3px 3px 0 #e4572e;
+}
+
+.barra-carga {
+  width: 100%;
+  height: 12px;
+  border: 1px solid var(--panel-borde);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+#relleno-carga {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e4572e, #ffd23f);
+  transition: width 0.2s ease-out;
+}
+
+#texto-carga {
+  color: var(--texto-suave);
+  font: 14px var(--letra-hud);
+}
+
+/* ============ RÉCORDS Y AVISOS ============ */
+.resumen-records {
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 210, 63, 0.32);
+  border-radius: 12px;
+  background: rgba(255, 210, 63, 0.1);
+  color: #fff3c4;
+  font: 500 13px/1.4 var(--letra-hud);
+  max-width: 340px;
+}
+
+.badge-record {
+  padding: 7px 16px;
+  border: 1px solid rgba(255, 210, 63, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 210, 63, 0.16);
+  color: #ffe58a;
+  font: 600 15px var(--letra-hud);
+}
+
+.badge-record.nuevo {
+  border-color: var(--acento);
+  background: rgba(255, 210, 63, 0.28);
+  color: #fff;
+  box-shadow: 0 0 20px rgba(255, 210, 63, 0.35);
+  animation: latir 0.8s ease-out;
+}
+
+.aviso-pausa {
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 210, 63, 0.4);
+  border-radius: 999px;
+  background: rgba(255, 210, 63, 0.12);
+  color: #ffe58a;
+  font: 14px var(--letra-hud);
+}
+
+/* ============ PANTALLA DE AJUSTES ============ */
+.panel-ajustes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(520px, 100%);
+  padding: 20px 22px;
+  border: 1px solid var(--panel-borde);
+  border-top: 3px solid var(--acento);
+  border-radius: var(--radio);
+  background: rgba(255, 255, 255, 0.06);
+  font-family: var(--letra-hud);
+}
+
+.fila-ajuste {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 15px;
+  text-align: left;
+}
+
+.control-ajuste {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 210px;
+}
+
+.control-ajuste input[type='range'] {
+  flex: 1;
+  accent-color: var(--acento);
+  cursor: pointer;
+}
+
+.control-ajuste output {
+  min-width: 46px;
+  color: var(--acento);
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pantalla button.boton-toggle {
+  min-width: 126px;
+  padding: 7px 14px;
+  border: 1px solid var(--panel-borde);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--texto-suave);
+  font: 600 14px var(--letra-hud);
+  box-shadow: none;
+}
+
+.pantalla button.boton-toggle:active {
+  box-shadow: none;
+}
+
+.pantalla button.boton-toggle.activo {
+  border-color: var(--acento);
+  background: rgba(255, 210, 63, 0.24);
+  color: #fff;
+}
+
+@media (max-width: 520px) {
+  .fila-ajuste {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .control-ajuste {
+    min-width: 0;
+  }
+}
